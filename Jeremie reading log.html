@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gamified Reading Log</title>
+<style>
+  body { font-family: Arial, sans-serif; background: #f0f0f0; padding: 20px; }
+  h1 { text-align: center; color: #333; margin-top: 100px; }
+
+  /* Level badge on top right */
+  .level-circle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 18px;
+    color: white;
+    position: relative;
+  }
+
+  .level-circle span {
+    position: absolute;
+    z-index: 2;
+  }
+
+  svg {
+    transform: rotate(-90deg);
+    position: absolute;
+    top: 0;
+    left: 0;
+  }
+
+  form { max-width: 400px; margin: 20px auto 20px auto; background: #fff; padding: 15px; border-radius: 10px; box-shadow: 0 2px 5px rgba(0,0,0,0.2);}
+  input { width: 100%; padding: 10px; margin: 5px 0; border-radius: 5px; border: 1px solid #ccc; }
+  button { width: 100%; padding: 10px; margin-top: 10px; border: none; background: #ff6600; color: #fff; font-weight: bold; border-radius: 5px; cursor: pointer; }
+  table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+  th, td { padding: 10px; border-bottom: 1px solid #ccc; text-align: left; }
+  th { background: #ff6600; color: #fff; }
+  .delete-btn { background: red; color: white; border: none; padding: 5px 10px; border-radius: 5px; cursor: pointer; }
+</style>
+</head>
+<body>
+
+<h1>My Reading Log</h1>
+
+<div class="level-circle">
+  <span id="levelText">Lvl 1</span>
+  <svg width="100" height="100">
+    <!-- background ring -->
+    <circle cx="50" cy="50" r="45" stroke="#ff4d4d" stroke-width="10" fill="none"/>
+    <!-- progress ring -->
+    <circle id="progressRing" cx="50" cy="50" r="45" stroke="#ffcc00" stroke-width="10" fill="none"
+      stroke-dasharray="282.6" stroke-dashoffset="282.6" stroke-linecap="round"/>
+  </svg>
+</div>
+
+<form id="bookForm">
+  <input type="text" id="title" placeholder="Book Title" required>
+  <input type="text" id="author" placeholder="Author" required>
+  <input type="number" id="pages" placeholder="Number of Pages" required min="1">
+  <button type="submit">Add Book</button>
+</form>
+
+<table id="bookTable">
+  <thead>
+    <tr>
+      <th>Title</th>
+      <th>Author</th>
+      <th>Pages</th>
+      <th>Action</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+let books = JSON.parse(localStorage.getItem('books')) || [];
+let totalPoints = parseInt(localStorage.getItem('points')) || 0;
+let level = parseInt(localStorage.getItem('level')) || 1;
+const pointsPerLevel = 230;
+
+const progressRing = document.getElementById('progressRing');
+const levelText = document.getElementById('levelText');
+
+function updateProgressRing() {
+  let progress = totalPoints % pointsPerLevel;
+  let percent = progress / pointsPerLevel;
+  let dashoffset = 282.6 * (1 - percent); // 2*PI*r, r=45
+  progressRing.style.strokeDashoffset = dashoffset;
+}
+
+function updateLevelText() {
+  levelText.innerText = `Lvl ${level}`;
+}
+
+function checkLevelUp() {
+  while(totalPoints >= level * pointsPerLevel) {
+    level++;
+    alert(`🎉 You leveled up! Now you are Level ${level}!`);
+  }
+}
+
+function displayBooks() {
+  const tbody = document.querySelector('#bookTable tbody');
+  tbody.innerHTML = '';
+  books.forEach((book, index) => {
+    const row = document.createElement('tr');
+    row.innerHTML = `
+      <td>${book.title}</td>
+      <td>${book.author}</td>
+      <td>${book.pages}</td>
+      <td><button class="delete-btn" onclick="deleteBook(${index})">Delete</button></td>
+    `;
+    tbody.appendChild(row);
+  });
+}
+
+function deleteBook(index) {
+  totalPoints -= books[index].pages;
+  if(totalPoints < 0) totalPoints = 0;
+  books.splice(index, 1);
+  localStorage.setItem('books', JSON.stringify(books));
+  localStorage.setItem('points', totalPoints);
+  localStorage.setItem('level', level);
+  displayBooks();
+  updateProgressRing();
+  updateLevelText();
+}
+
+document.getElementById('bookForm').addEventListener('submit', function(e) {
+  e.preventDefault();
+  const title = document.getElementById('title').value;
+  const author = document.getElementById('author').value;
+  const pages = parseInt(document.getElementById('pages').value);
+
+  books.push({ title, author, pages });
+  totalPoints += pages;
+
+  checkLevelUp();
+
+  localStorage.setItem('books', JSON.stringify(books));
+  localStorage.setItem('points', totalPoints);
+  localStorage.setItem('level', level);
+
+  displayBooks();
+  updateProgressRing();
+  updateLevelText();
+  this.reset();
+});
+
+// initial display
+displayBooks();
+updateProgressRing();
+updateLevelText();
+</script>
+
+</body>
+</html>
